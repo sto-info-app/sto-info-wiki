@@ -4,6 +4,34 @@ This page records how STO Info responded to external security advisories that af
 
 ---
 
+## December 2026: minimatch, glob, cross-spawn and terser advisories
+
+### What happened
+
+- **minimatch** ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w), low, published 4 December 2026): a crafted pattern could bypass the weighting in minimatch's shared matcher cache. Releases 11.0.6 to 11.0.9 are affected; 11.0.10 fixes it. The NestJS CLI pins 11.0.9 exactly.
+- **glob** ([GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g), moderate, published 4 December 2026): an absolute `ignore` pattern was silently skipped when the search path contained braces. Every release up to 14.0.5 is affected, the same fixed line as the two earlier glob advisories.
+- **cross-spawn** ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) critical, [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) and [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) high, published 1 to 4 December 2026): command and argument injection when spawning processes on Windows.
+- **terser** ([GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44), moderate, published 1 December 2026): source code from an input source map could leak into the output.
+
+None of these libraries is given untrusted input anywhere in STO Info, and the services run on Linux, where the cross-spawn flaws do not apply. The response was preventive.
+
+---
+
+### What changed
+
+| Area | Change |
+| --- | --- |
+| Overrides | The backend, frontend, file scan worker and Shortcut bot each raised their `minimatch` override to 11.0.10 or later, covering every release from 7.0.0 to 11.0.9. Every copy now resolves to 11.0.12 (11.0.10 in the frontend). The worker and bot also widened their `glob` override to match the backend and frontend, so it covers every release up to 14.0.5. |
+| Production exposure | In the backend, the mailer module's `glob` shared the NestJS CLI's `minimatch` 11.0.9, so GitHub reported that alert against production. In the Shortcut bot, TypeORM's `glob` carried `minimatch` 11.0.8. Everything else was development tooling. |
+| cross-spawn and terser | Only the Shortcut bot was affected, in its development tooling. Its packages already allowed the fixed releases, so refreshing the lock file moved `cross-spawn` from 7.0.6 to 7.1.2 and `terser` from 5.46.0 to 5.51.4 without an override. The other repositories were already on `cross-spawn` 7.1.2. |
+| Dependencies | All four Node.js repositories took their latest minor and patch releases, which cover every open Dependabot pull request. Every override was re-tested by removing it and is still needed. |
+| Pipelines | All four Node.js repositories moved to `actions/setup-node` 7.2.0, still pinned by commit. This includes the frontend's shared setup action and the bot's pipeline, which Dependabot's pull requests did not cover. |
+| Audit state | `npm audit` reports no advisories at any severity in any repository, production or development. |
+
+The catalogue extractor and the Playwright recording project had no alerts and needed no change.
+
+---
+
 ## November 2026: Node.js 24.22.3 security release
 
 ### What happened
